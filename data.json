@@ -1,6 +1,78 @@
 {
   "archives": [
     {
+      "id": "arch_20261201_01",
+      "date": "2026-12-01",
+      "title": "万象城VC会议补地点字段，档案馆误报自查纠错，Knowledge三个月沉淀断点定位",
+      "desc": "12-01 增量（13:07–14:03，feishu 长命会话当日 148 条）。①「雷萨系统PMC预测逻辑沟通」14:00–15:00 建会：会议室1-万象城(13) 房 accept + VC 链接 https://vc.feishu.cn/j/482439072，用户回执 needs_action；13:58 用户追问「不是约了万象城吗 会议室为什么没有」——回查房侧 accept、时段已不可订，但 event 的 location 字段为空（房仅作 resource attendee 挂入），补 location 为 会议室1-万象城(13) 并回查；同轮排查中英文内部推理误当消息发出，一行认错。②周期提醒 job 26fb4d0f12b6（expr 0 9 * * 1,4、enabled、created 13:11:20）：本人 user token 私信李思华 oc_13755e8051efe8a52c937df32c698706，正文改为「亲爱的华华…同步给你郭大哥」，磁盘 jobs.json 逐字核对，首发 12-03 09:00。③档案馆：先发 GitHub Pages 遗骸（停在 06-29、5 卡 8 点 4 skill）并据 Desktop 旧副本（14 条，TCC 冻结在 8-19）宣布「三个月没更新」，随后以 ~/evolution-dashboard 工作副本 + 线上 Cloudflare + executions.db 三源交叉纠正：53 归档/207 点/56 skill、最新 11-27，根因是 update_evolution.py 假脚本（硬编码 6 月 2 条、只写 69 字节占位页，cron 天天报 ok 属假成功）。④Obsidian 先误判「没装」（mdfind 被 Spotlight 权限挡 + ls ~/Documents 超时）→ 更正 vault=~/Knowledge；真问题为 9-05 起三个月零新增，因会议知识 cron 仅处理 review_status=confirmed 而近几周报「已确认 0 场」，其余工作无沉淀通路。",
+      "tags": [
+        "飞书会议室",
+        "VC会议链接",
+        "地点字段修复",
+        "周期提醒cron",
+        "档案馆误报自纠",
+        "Knowledge沉淀断点",
+        "内部推理外泄"
+      ],
+      "stats": { "skill": 2, "memory": 2, "evolution": 2, "node": 3 },
+      "command": "grep -c arch_20261201_01 ~/evolution-dashboard/data.json; python3 -m json.tool ~/evolution-dashboard/data.json > /dev/null && echo VALID",
+      "details": {
+        "skill": [
+          {
+            "title": "周期性「本人身份」飞书私信提醒模板（feishu-scheduled-reminders 落盘）",
+            "content": "把「每周一/四 09:00 提醒李思华和雷萨校对在途在产」固化为 job 26fb4d0f12b6：schedule.expr=0 9 * * 1,4、enabled=true、created_at=2026-12-01T13:11:20；消息正文逐字写进 prompt（含落款「—— 锅仔 Hermes」），发送走 lark-cli im +messages-send --as user（模拟锅仔本人，非 bot），chat_id 实拉 oc_13755e8051efe8a52c937df32c698706；成功判定 ok:true 且 data.message_id 非空，失败先 chat-list --types p2p 重拉再报错、禁止编造成功。skill 文件 ~/.hermes/skills/productivity/feishu-scheduled-reminders/SKILL.md（3.2KB，13:24 创建）。",
+            "icon": "🔌"
+          },
+          {
+            "title": "会议室「房已订但日程看不到」地点字段修复链（feishu-calendar-rooms 补章）",
+            "content": "症状：房作为 resource attendee 已 accept、room-find 显示该时段不可订，但手机日程卡片与门口屏都不显示会议室。根因：event 的 location 字段为空，房只是挂在参会人里的资源。修复：把 location 补成「会议室1-万象城(13)」后回查确认，再让用户下拉刷新。skill 文件 ~/.hermes/skills/productivity/feishu-calendar-rooms/SKILL.md（19.0KB，13:50 更新）。",
+            "icon": "🔌"
+          }
+        ],
+        "memory": [
+          {
+            "title": "档案馆新鲜度三源判定（已写入 skill evolution-dashboard-management）",
+            "content": "唯一权威源 = ~/evolution-dashboard/data.json（cron 工作副本）+ Cloudflare 线上 data.json，两者数字须一致。~/Desktop/Codex-Hermes 被 macOS TCC 冻结在 8-19（14 条），GitHub Pages 是遗骸（停在 06-29、5 卡），任一单独使用都会得出「档案馆停更」的假结论。cron 是否真跑看 ~/.hermes/cron/executions.db 中 job b9b5d9bb3f10 的 completed 记录，不看 session_id 前缀。",
+            "icon": "🧠"
+          },
+          {
+            "title": "update_evolution.py 是假脚本（固化事实）",
+            "content": "该脚本硬编码 6 月的 2 条档案，只往 ~/evolution-tracking/index.html 写 69 字节占位页（\"Dashboard Updated. Data loaded: N archives.\"），从不碰真 data.json；因此 cron 每日 08:00 报 last_status=ok 属假成功。真归档永远是：查昨日交互会话 → 有实质才写卡 → data.json/public/dist 三点同步 → wrangler 部署。",
+            "icon": "🧠"
+          }
+        ],
+        "evolution": [
+          {
+            "title": "「完成」判定从任务状态升级为端到端可见",
+            "content": "旧：cron last_status=ok 即认为档案在更新，假成功三个月无人察觉。新：被问链接时一律先给「最新档案日期 + 三统计数」再给 URL，并用 executions.db + 线上 data.json 双源核对；当日两次误判（GitHub Pages 遗骸当线上、Desktop 旧副本当本地）在 15 分钟内自查撤回，改口为 Cloudflare 53 卡/207 点/56 skill。",
+            "icon": "📈"
+          },
+          {
+            "title": "沉淀断点从「工具缺失」误判定位到「门控 0 触发」真因",
+            "content": "旧：把「学习没进 Obsidian」归因为 Obsidian 未安装/环境缺失。新：锁定 Knowledge vault（~/Knowledge）里 meeting-intelligence cron 仅在 review_status=confirmed 时产出，而近几周汇报一直是「已确认 0 场」，其余工作（周利润体系、2610 成本、库存架构、生图通道）无沉淀通路 → 提出「工作结束自动提炼 + 会议确认自动入档」双通路，并给出 18-25 条回填清单待批。",
+            "icon": "📈"
+          }
+        ],
+        "node": [
+          {
+            "title": "误判链 A：档案馆链接新鲜度",
+            "content": "用户「你把你的档案馆链接发我一下 我好久没看过了」→ 发 https://13576683690-commits.github.io/Hermes/（06-29、5 卡 8 点 4 skill）→ 叠加 Desktop 14 条副本与假脚本证据，宣布「真档案停在 8-19、三个月停更」→ 用户「为什么后续都没更新了」→ 改查 ~/evolution-dashboard + 线上 Cloudflare，实为 53 卡/207 点/56 skill、最新 11-27，当场撤回。",
+            "icon": "📍"
+          },
+          {
+            "title": "误判链 B：Obsidian 是否存在",
+            "content": "mdfind 搜 .obsidian 零结果 + ls ~/Documents 超时 → 断言「这台机器上根本没有 Obsidian」→ 用户「电脑里有安装obsidian啊」→ 更正 vault = ~/Knowledge（同一套库），并给文件级证据：queries/gaps.md 9-04、log.md/index.md 9-01、00-Inbox 24 篇 KN-* 8-31。教训：TCC/Spotlight 权限导致的空结果不能当作「不存在」。",
+            "icon": "📍"
+          },
+          {
+            "title": "会议室「订上了但看不到」根因定位",
+            "content": "13:07 建会即报 房 accept + VC 链接 + 回执 needs_action；13:58 用户「不是约了万象城吗 会议室为什么没有」→ 回查房侧 accept、时段不可订（房侧确已落）→ 定位到 event.location 空、房仅资源挂载 → 补地点字段并回查。同轮把英文内部推理当消息发出，被判「看着像乱码」→ 一行承认后只留结论（房已订、地点已补、下拉刷新可见）。",
+            "icon": "📍"
+          }
+        ]
+      }
+    },
+    {
       "id": "arch_20261127_01",
       "date": "2026-11-27",
       "title": "双会连订打通群名→群成员→姓名校准链路，15人宣讲会7分半钟抢房成单",
@@ -3141,6 +3213,12 @@
   ],
   "memories": [
     {
+      "content": "【档案馆新鲜度 12-01 立法】唯一权威源=~/evolution-dashboard/data.json（cron 工作副本）+ Cloudflare 线上 data.json，两者数字须一致；~/Desktop/Codex-Hermes 被 macOS TCC 冻结在 8-19（14 条）、GitHub Pages 是遗骸（停在 06-29、5 卡 8 点 4 skill），任一单独使用都会得出「档案馆停更」的假结论。cron 是否真跑看 ~/.hermes/cron/executions.db 中 job b9b5d9bb3f10 的 completed（session_id 前缀已变 local-<hash>）。update_evolution.py 是硬编码 6 月 2 条、只写 69 字节占位页的假脚本，last_status=ok 属假成功。"
+    },
+    {
+      "content": "【周期提醒 12-01】job 26fb4d0f12b6「雷萨在途在产校对提醒-李思华」：expr 0 9 * * 1,4、enabled、本人 user token 私信李思华 oc_13755e8051efe8a52c937df32c698706，正文「亲爱的华华，今天上午记得和雷萨校对在途、在产库存，有差异及时同步给你郭大哥。—— 锅仔 Hermes」；成功判定 ok:true 且 message_id 非空，失败先 chat-list --types p2p 重拉再报错。"
+    },
+    {
       "content": "【姓名校准 11-27】锅仔口述名单常与飞书真名差一字，邀请前必须模糊搜校准：杨雅琪→杨雅淇、张炎→张琰（花名 Evelyn）、伊慧→陈伊慧、echo→毛蒙蒙、Peter→沈泽昊、Felix→朱烨烽；直搜 0 命中≠查无此人，换花名/单字前缀再搜；命中即 append ~/.hermes/data/name-map.md。群成员拉取必须先 chat-list --page-all 实拉定位 chat_id（凭记忆 id 报 99992356 invalid open_chat_id）。A组=oc_cbeebefcb42ed98f873c14bf65d31a00（13人），全员群 66 人（11-17 记 68 已漂移）。"
     },
     {
@@ -3299,6 +3377,12 @@
   ],
   "evolutions": [
     {
+      "content": "档案馆健康判定从「cron 报 ok」升级为「端到端三源交叉」（12-01）：被问链接时先给最新档案日期+三统计数再给 URL（Cloudflare 53 卡/207 点/56 skill、最新 11-27），并用 executions.db 的 completed 记录 + 线上 data.json 双向核对；当日两次误判——把 GitHub Pages 遗骸当线上、把 TCC 冻结的 Desktop 副本当本地，得出「三个月停更」错误结论——均在 15 分钟内自查撤回并向用户明说改口，同时把「权限导致的空结果 ≠ 不存在」固化为判定红线。"
+    },
+    {
+      "content": "沉淀断点从「工具缺失」误判定位到「门控 0 触发」真因（12-01）：Knowledge vault（~/Knowledge）9-05 至 12-01 三个月零新增，不是 Obsidian 没装，而是会议知识 cron 仅处理 review_status=confirmed 的会议（近几周一直报「已确认 0 场」）且其他工作无沉淀通路；同日落盘两条通路方案（工作结束自动提炼入 Inbox + 会议确认自动入档）与 18-25 条回填清单元数据。"
+    },
+    {
       "content": "大名单会议 11-27 从「逐人确认」升级为全链自动：含花名/错字/群名指代的 17 人口述名单，7 分半钟走完 实拉群成员（chat-list 定位 chat_id，破 99992356）→ 姓名校准（杨雅琪→杨雅淇、张炎→张琰/Evelyn、伊慧→陈伊慧）→ 剔除 3 人后一次建会挂 15 人 → 房 accept + rsvp 10 accept/5 needs_action 分类回执，并主动上报名单外成员周艳雨请裁决；同日小会 70 秒成单（需求→房与人双 accept）。"
     },
     {
@@ -3453,8 +3537,8 @@
     }
   ],
   "stats": {
-    "archives": 53,
-    "points": 207,
-    "skills": 56
+    "archives": 54,
+    "points": 216,
+    "skills": 58
   }
 }
