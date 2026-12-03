@@ -1,6 +1,84 @@
 {
   "archives": [
     {
+      "id": "arch_20261202_01",
+      "date": "2026-12-02",
+      "title": "会议知识链路清零：65场确认→93篇知识页入Obsidian，09:30自动消费cron上线",
+      "desc": "12-02 增量（10:51–15:34，feishu 长命会话当日 259 条 + 5 个并行子代理 303 条）。起点是「回到昨天说的复盘和obsidian」+ 群聊截图三问。①根因反转：卡的不是生产端而是消费队列——21 场已确认会议躺在 handoffs/codex-to-hermes/ready/ 从未被消费（消费全靠手动），另 32 场 pending_review 停在 Codex 侧；用户「你直接自动跑吧」。②批量确认 33 场：会议本体 metadata（camelCase meeting-record-v2）与交接投影（snake_case meeting-record-v1）分开写、重算 source_hash 原子替换，65/65 全 confirmed，审计 handoffs/audit/hermes-runs/batch-confirm-2026-12-02T034738+0000.json；首版误写成驼峰被 scan_ready 静默剔除（确认数卡在 16），MI-0046 修正后跳 17。③5 线程并行消费 50 场，号段预划 KN-0034~0045 / 0046~0057 / 0058~0069 / 0070~0081 / 0082~0093 防撞号；终态 65 就绪清单 / 65 回执 / 0 未消费，63 PROCESSED + 2 NO_REUSABLE_KNOWLEDGE（MI-0013、MI-0048 均为人员面试），知识页 24→93（+69），KN-0001~KN-0093 无重号缺号；修掉 KN-0026/0027/0032 三篇 YAML（空列表写成缩进形式）后 93/93 解析通过。④用户回「B B」定调两处冲突：KN-0071 品牌符号不强制作跨款式识别核心（confidence low→medium、contested 解除）、KN-0076 三方向定稿 木纹/运动几何/个性女性款（11-02 旧口径作废），两页留 owner_confirmed_at 审计痕迹。⑤15 篇多来源候选升 confirmed 并迁出 00-Inbox 到 knowledge/（78 篇草稿留 Inbox，generalizable 全 false）。⑥挂每日 09:30 自动消费 cron ae191cb2e38d；Desktop 副本 14→54 条档案，解除 39 个提交阻塞。⑦当日两次被批：决策请示缺背景被回「没头没尾的是啥」，审计式长回复被回「这个根本和我的问题没关系」——当日改成先答所问 ≤3 行，并把规则写进 skill。",
+      "tags": [
+        "会议知识消费",
+        "Obsidian沉淀",
+        "批量确认",
+        "并行号段隔离",
+        "YAML空列表",
+        "自动消费cron",
+        "冲突定调",
+        "飞书交互降噪"
+      ],
+      "stats": { "skill": 3, "memory": 2, "evolution": 2, "node": 3 },
+      "command": "find ~/Knowledge/meeting-intelligence-local -name 'KN-*.md' | wc -l; ls ~/Knowledge/meeting-intelligence-local/knowledge/*.md | wc -l; grep -c arch_20261202_01 ~/evolution-dashboard/dist/data.json",
+      "details": {
+        "skill": [
+          {
+            "title": "所有者一句话授权 → 批量确认脚本 owner_confirm_pending.py",
+            "content": "默认 dry-run，--apply --owner-note <授权原话> 才落盘；核心不变量是**先写 result.json 再算 sha256**（manifest 的 source_hash 必须等于落盘字节，否则 scan_ready 静默剔除）。一次把 33 场 pending_review 转 confirmed（65/65），每场先备份 *.bak-confirm，同步改三处：会议本体 metadata、交接投影 metadata、ready/ 清单的 source_hash 原子替换。脚本 ~/.hermes/skills/knowledge-management/meeting-knowledge-consumer/scripts/owner_confirm_pending.py（5.6KB，12-02 15:31）。",
+            "icon": "🔌"
+          },
+          {
+            "title": "收尾三查固化为 audit_knowledge_queue.py（退出码 1 即不通过）",
+            "content": "三查：① receipts 与 ready 按 record_id 一一对应（两目录都在 handoffs/ 之下，glob 漏这一层会误报 0 回执）；② 每页 frontmatter 可 YAML 解析且 knowledge_id 全库唯一；③ 覆盖会议数 = ready 数 − NO_REUSABLE_KNOWLEDGE 数。另加归位检查：confirmed 页必须已迁到 knowledge/。收尾直接跑脚本，不手敲 grep。脚本 5.9KB，12-02 15:35。",
+            "icon": "🔌"
+          },
+          {
+            "title": "每日 09:30 自动消费 cron + 并行号段隔离",
+            "content": "cron ae191cb2e38d「会议知识自动消费-写入Obsidian」，expr 30 9 * * *、created 2026-12-02T11:49:24、deliver=origin（feishu oc_f453c4627e23f5b178efc7c9cc893430）、next_run 12-03 09:30，队列空时自行空跑并报告，专治「消费环节全靠手动」。并行消费必须给每个执行者预划互不重叠的 knowledge_id 号段并按号段顺序取号——撞号会让知识页互相覆盖、回执对不上账。",
+            "icon": "🔌"
+          }
+        ],
+        "memory": [
+          {
+            "title": "Obsidian 知识分层归位规则（已写入 skill meeting-knowledge-consumer 落盘节）",
+            "content": "00-Inbox 只放 status: draft；所有者确认后移动到 meeting-intelligence-local/knowledge/；contested 放 conflicts/。confirmed 页长期留在 00-Inbox 属未完成收尾。12-02 终态 93 篇 = 15 篇 formalized（knowledge/）+ 78 篇 draft（Inbox），generalizable 全 false——通用化须所有者单独授权，不因多来源自动放开。",
+            "icon": "🧠"
+          },
+          {
+            "title": "飞书对话红线：先答所问、决策卡带背景（已写入 skill 用户交互节）",
+            "content": "问「都沉淀了吗」「其他的呢」这类判断句，第一行必须是 是/不是 + 一句依据，整条 ≤3 行，不追加表格、分组清单或改进建议（实测失败形态：五段带表格审计报告被回「这个根本和我的问题没关系」）。需要裁决时决策卡必含 议题 + 来源会议编号与日期 + 两种口径各自主张 + 选定后的落库效果，缺一项被回「没头没尾的是啥」。",
+            "icon": "🧠"
+          }
+        ],
+        "evolution": [
+          {
+            "title": "知识链路从 0 通路到 65 场→93 页端到端闭合",
+            "content": "旧：知识周报每周「已确认 0 场」，vault 停在 8-31 的 24 篇，三个月零新增。新：队列清零（65 就绪 / 65 回执 / 0 未消费），编号 KN-0001~KN-0093 连续无重复，93/93 YAML 通过，15 篇升为正式知识并归位 knowledge/，每日 09:30 自动消费上线，不再依赖手跑。",
+            "icon": "📈"
+          },
+          {
+            "title": "「跑完了」改为「终态三查数字」才算完成",
+            "content": "旧：50 场跑完即报完成，3 篇 YAML 损坏与归位未做被漏掉，被用户「所以呢 为什么做到一半就停住了」抓到。新：报完成前必跑 audit_knowledge_queue.py，给出 就绪/回执/未消费/页面数/编号唯一/归位 六项实测数字，不用「应该」估算。",
+            "icon": "📈"
+          }
+        ],
+        "node": [
+          {
+            "title": "根因反转：卡在生产端还是消费端",
+            "content": "用户截图三问指向「Obsidian 停更三个月」，首查发现 handoffs/codex-to-hermes/ready/ 里 21 场已确认会议从未被消费——消费环节全靠手动、从没挂自动化；另 32 场 pending_review 停在 Codex 侧等待确认。定性：不是没产出，是队列没人吃，bottleneck 在消费侧。",
+            "icon": "📍"
+          },
+          {
+            "title": "驼峰/蛇形双 metadata 静默剔除链",
+            "content": "第一版把交接 metadata 写成会议本体的 camelCase（schemaVersion: meeting-record-v2），scan_ready 校验直接剔除且不报错，确认数卡在 16；改成 snake_case（schema_version: meeting-record-v1）后 MI-0046 立刻通过，确认数跳 17，随后批量到 65。教训：门禁失败是静默的，只数文件数会把「没生效」当「没数据」。",
+            "icon": "📍"
+          },
+          {
+            "title": "两处冲突定调回环（KN-0071 / KN-0076）",
+            "content": "首问只抛「A/B 选哪个」被回「没头没尾的是啥」→ 补全上下文（11-02 vs 11-05 两次会议口径相反、各自代价与影响）→ 用户「就是按照你这个选的啊」并明确回「B B」→ 落库：KN-0071 符号不强制、KN-0076 三方向定稿木纹/运动几何/个性女性款，被否口径降级为历史说明而非删除，contested 置 false。",
+            "icon": "📍"
+          }
+        ]
+      }
+    },
+    {
       "id": "arch_20261201_01",
       "date": "2026-12-01",
       "title": "万象城VC会议补地点字段，档案馆误报自查纠错，Knowledge三个月沉淀断点定位",
@@ -3213,6 +3291,9 @@
   ],
   "memories": [
     {
+      "content": "【会议知识归位 12-02】knowledge_id 并行分批必须预划互不重叠号段（撞号互相覆盖、回执对不上账）；00-Inbox 只放 draft，owner 确认后迁 knowledge/，contested 放 conflicts/，confirmed 留 Inbox = 未完成收尾；generalizable 默认 false，通用化须单独授权。飞书判断句先答所问（≤3 行，不追加表格/建议），决策卡必带 会议编号+日期+两口径+落库效果。"
+    },
+    {
       "content": "【档案馆新鲜度 12-01 立法】唯一权威源=~/evolution-dashboard/data.json（cron 工作副本）+ Cloudflare 线上 data.json，两者数字须一致；~/Desktop/Codex-Hermes 被 macOS TCC 冻结在 8-19（14 条）、GitHub Pages 是遗骸（停在 06-29、5 卡 8 点 4 skill），任一单独使用都会得出「档案馆停更」的假结论。cron 是否真跑看 ~/.hermes/cron/executions.db 中 job b9b5d9bb3f10 的 completed（session_id 前缀已变 local-<hash>）。update_evolution.py 是硬编码 6 月 2 条、只写 69 字节占位页的假脚本，last_status=ok 属假成功。"
     },
     {
@@ -3377,6 +3458,9 @@
   ],
   "evolutions": [
     {
+      "content": "会议知识链路 12-02 打通到底：65/65 场确认、65 就绪清单 / 65 回执 / 0 未消费、知识页 24→93（+69，KN-0001~KN-0093 无重号缺号、93/93 YAML 通过）、15 篇升正式并归位 knowledge/、每日 09:30 cron ae191cb2e38d 上线；验收一律以 audit_knowledge_queue.py 的六项实测数字为准。"
+    },
+    {
       "content": "档案馆健康判定从「cron 报 ok」升级为「端到端三源交叉」（12-01）：被问链接时先给最新档案日期+三统计数再给 URL（Cloudflare 53 卡/207 点/56 skill、最新 11-27），并用 executions.db 的 completed 记录 + 线上 data.json 双向核对；当日两次误判——把 GitHub Pages 遗骸当线上、把 TCC 冻结的 Desktop 副本当本地，得出「三个月停更」错误结论——均在 15 分钟内自查撤回并向用户明说改口，同时把「权限导致的空结果 ≠ 不存在」固化为判定红线。"
     },
     {
@@ -3537,8 +3621,8 @@
     }
   ],
   "stats": {
-    "archives": 54,
-    "points": 216,
-    "skills": 58
+    "archives": 55,
+    "points": 226,
+    "skills": 61
   }
 }
