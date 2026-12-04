@@ -1,6 +1,63 @@
 {
   "archives": [
     {
+      "id": "arch_20261203_01",
+      "date": "2026-12-03",
+      "title": "五房逐查定来福士：vchat漏读被截图打回，三处修复写进日历skill",
+      "desc": "12-03 单场景闭环（13:08–13:21，feishu 会话 58 条）：用户一句「约个会议室 万象城 一点半到两点半」。①排房：首查误用 12-02 的 start，room-find 回空列表（看着像全占，实为假阴性），改实时日期后 13:30–14:30 万象城被占；用户追问「剩下四个会议室都不行吗」→ 逐房跑 +room-find --room-name，终态 万象城/in77/银泰城/嘉里中心 全占、仅 来福士(40) 空闲，换房决策交用户（回「那就来福士吧」）。②建会：主题 电竞椅初期货盘确认、event_id fa9b9852-1110-4e7a-ad31-6480f0818473_0、绑房 accept + location 落住（手机日程卡与门口屏可见）、参会 5 人实拉（沈灵/沈泽昊/郭仔/杨雅淇/吴涛，3 已接受 2 待回执）。③自愈：先交付「无视频会议链接」，用户截图红框指向「发起视频会议」vc.feishu.cn/j/372662317，回查 GET events 发现 vchat 字段被漏读，当场更正链接；「这个事情以后记住」→ skill_manage 两次 patch 写进 feishu-calendar-rooms。④代发会前预告（提醒带电脑，会议室3 无投屏）已出草稿并等确认，用户回「算了我自己发吧」，未发出。",
+      "tags": [
+        "会议室预订",
+        "lark-cli",
+        "逐房排空",
+        "vchat漏读",
+        "ISO时段参数",
+        "skill自愈",
+        "代发门控"
+      ],
+      "stats": { "skill": 1, "memory": 1, "evolution": 1, "node": 3 },
+      "command": "bash -lc 'lark-cli calendar +room-find --slot \"2026-12-03T13:30:00+08:00~2026-12-03T14:30:00+08:00\" --format json'; grep -c arch_20261203_01 ~/evolution-dashboard/dist/data.json",
+      "details": {
+        "skill": [
+          {
+            "title": "feishu-calendar-rooms 三处 patch：先查 vchat / 逐房结论 / 手写 ISO",
+            "content": "①用户身份 +create 建会自带 vchat，链接在 GET /events/{eid} 的 vchat.meeting_url——建完第一步就读，有链接直接交付，禁止凭「没传 meeting-owner-id」断言无 VC（本次因此被截图打回）。②用户问「剩下几个会议室都不行吗」= 要求逐房结论，对万象城/in77/来福士/银泰城/嘉里中心 各跑一次 +room-find --room-name，一行一间回报，整段汇总答不了。③时段结束时间禁 BSD date 推算（会吐整串 Thu Dec 3 13:30:26 CST 2026 拼进 slot 报解析失败，看着像房库异常），多时段查询把 start/end 成对写死在脚本里。",
+            "icon": "🔌"
+          }
+        ],
+        "memory": [
+          {
+            "title": "用户身份建会自带 VC；代发默认草稿待确认",
+            "content": "会议域两条稳定事实（已写入持久 memory + skill feishu-calendar-rooms）：用户身份建会自带视频会议链接，回执必须显式写出「已附视频会议链接：<url>」或「无视频会议链接」；代发会前通知一律先贴完整草稿等用户拍板，本次用户直接回「算了我自己发吧」，落款「锅仔Hermes」，未经确认不外发。",
+            "icon": "🧠"
+          }
+        ],
+        "evolution": [
+          {
+            "title": "会议室处置：从「报没房」到 6 分钟定房+链接自检",
+            "content": "旧表现：查一间→无房→报「没房」；VC 靠「有没有 meeting-owner-id」推断→答错被截图打回。新表现：13:08 提需求 → 13:09–13:12 五房逐查出状态表 → 13:14 建会绑房 accept + location 落住 → 13:16 读 vchat 交付 vc.feishu.cn/j/372662317，全程 6 分钟、一次换房决策（由用户拍板），回执按 accept/needs_action 两段列名。",
+            "icon": "📈"
+          }
+        ],
+        "node": [
+          {
+            "title": "时间参数错→假阴性",
+            "content": "首次 room-find 用了 12-02 的 start，返回 hint「no meeting room matches the current filters for this slot」；补跑 date 拿实时时钟改 12-03 后才有数据。教训固化为「解析 现在/今天/X点 前必先跑 date」。",
+            "icon": "📍"
+          },
+          {
+            "title": "用户质疑触发逐房表",
+            "content": "「剩下四个会议室都不行吗」把整段汇总打断，改逐房状态表；紧随其后 agent 未擅自换房，只给「来福士 13:30–14:30 / 换 14:30 后嘉里中心」两个选项，用户拍板来福士才动手建会。",
+            "icon": "📍"
+          },
+          {
+            "title": "vchat 修复链 + 代发否决",
+            "content": "交付无链接 → 用户截图红框指向「发起视频会议」→ 回查 GET events 发现 vchat.meeting_url 早就在（+agenda 的 vchat 字段同样回显）→ 更正并说明改口 → 「这个事情以后记住」→ 两次 skill patch 落地。末尾会前预告草稿（带电脑 / 会议室3 无投屏）已备好，用户否决代发。",
+            "icon": "📍"
+          }
+        ]
+      }
+    },
+    {
       "id": "arch_20261202_01",
       "date": "2026-12-02",
       "title": "会议知识链路清零：65场确认→93篇知识页入Obsidian，09:30自动消费cron上线",
@@ -3291,6 +3348,9 @@
   ],
   "memories": [
     {
+      "content": "【会议域 VC 12-03】用户身份 +create 建会自带视频会议链接，位置在 GET /events/{eid} 的 vchat.meeting_url（+agenda 的 vchat 也回显）——建完第一步就读，有则直接交付，禁止凭「没传 meeting-owner-id」断言无 VC（被截图打回一次）。用户问「剩下几个会议室都不行吗」= 要逐房结论（房名 → 空闲/被占 一行一间），整段汇总答不了；换房决策权在用户，勿擅自替代。时段参数禁 BSD date 推算，手写完整 ISO。"
+    },
+    {
       "content": "【会议知识归位 12-02】knowledge_id 并行分批必须预划互不重叠号段（撞号互相覆盖、回执对不上账）；00-Inbox 只放 draft，owner 确认后迁 knowledge/，contested 放 conflicts/，confirmed 留 Inbox = 未完成收尾；generalizable 默认 false，通用化须单独授权。飞书判断句先答所问（≤3 行，不追加表格/建议），决策卡必带 会议编号+日期+两口径+落库效果。"
     },
     {
@@ -3458,6 +3518,9 @@
   ],
   "evolutions": [
     {
+      "content": "会议室处置 12-03 升级为「先探全量再交付实测证据」：从查一间报没房 → 五房逐查状态表（万象城/in77/银泰城/嘉里中心 占、来福士(40) 空）+ 建会绑房 accept + location 落住 + 读 vchat 交付链接，13:08 需求到 13:16 链接到手 8 分钟；自检规则从「凭参数推断」改为「回查 API 字段（vchat.meeting_url）」后才对用户下结论，答错当场改口不辩解。"
+    },
+    {
       "content": "会议知识链路 12-02 打通到底：65/65 场确认、65 就绪清单 / 65 回执 / 0 未消费、知识页 24→93（+69，KN-0001~KN-0093 无重号缺号、93/93 YAML 通过）、15 篇升正式并归位 knowledge/、每日 09:30 cron ae191cb2e38d 上线；验收一律以 audit_knowledge_queue.py 的六项实测数字为准。"
     },
     {
@@ -3621,8 +3684,8 @@
     }
   ],
   "stats": {
-    "archives": 55,
-    "points": 226,
-    "skills": 61
+    "archives": 56,
+    "points": 232,
+    "skills": 62
   }
 }
