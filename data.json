@@ -28,7 +28,7 @@
         "memory": [
           {
             "title": "系统摘要不进聊天流；压缩阈值 0.8 / protect_last_n 30",
-            "content": "用户三次追问后立规（本卡 memory 维度固化，待同步进 Hermes 持久记忆）：压缩摘要、内部交接、上下文摘要等系统内容一律不得出现在飞书聊天流，只发结论。配置侧 compression.threshold 0.5→0.8、protect_last_n 20→30 于 12-08 生效，旧值 0.5/20 作废；改 ~/.hermes/config.yaml 必须走 hermes config set，write_file 会被 security-sensitive 门直接拒绝。",
+            "content": "用户三次追问后立规（本卡 memory 维度固化，12-10 已同步进 Hermes 持久记忆）：压缩摘要、内部交接、上下文摘要等系统内容一律不得出现在飞书聊天流，只发结论。配置侧 compression.threshold 0.5→0.8、protect_last_n 20→30 于 12-08 生效，旧值 0.5/20 作废；改 ~/.hermes/config.yaml 必须走 hermes config set，write_file 会被 security-sensitive 门直接拒绝。",
             "icon": "🧠"
           }
         ],
