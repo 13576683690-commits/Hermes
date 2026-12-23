@@ -1,6 +1,84 @@
 {
   "archives": [
     {
+      "id": "arch_20261222_01",
+      "date": "2026-12-22",
+      "title": "建三个部门 Hermes 多实例：独立 bot、洗记忆、会议纪要改直连、日报合一",
+      "desc": "12-22 全天（feishu 两段会话共 2180 条，含 4 次上下文压缩）。①多实例：hermes profile create 建 ops/ads/scm 三部门，各自独立 config/memory/skills/cron 与飞书 bot（运营/推广/供应链锅仔Hermes，cli_aba0af781bf95bef / cli_aba0a83048799bd3 / cli_aba0a840e9f99bee），gateway 单进程 multiplex，配对审批用 union_id→open_id 换算预批准，各建私聊 + 工作群并把 default 拉进群、群策略改 allowlist；②洗记忆：部门 profile MEMORY 3.4K→0.95K、USER 2.6K→0.59K，剥离 DOWINX 口径/办公室密码/人名映射/凭据；③权限：default 关 GATEWAY_ALLOW_ALL_USERS 改 FEISHU_ALLOWED_USERS + dm_policy=pairing；④网关 429 chat_inspection_busy 断线 → fallback 加第二级 zai/glm-5.3-flash 跨上游；⑤知识库：~/Knowledge/departments/{ops,ads,scm,default} 骨架推送 ce9cfca + 每日 22:30 同步 cron 307b86b7bf50；⑥会议纪要真源改为「智能纪要助手」bot 私聊，12 月 12 篇拉齐、20 篇回填成 DP-0023~DP-0047（78adeea）、3 条 scm 冲突待裁决；⑦每日飞书日报合并为单 job b59f57c68947（0 8 * * *，投「每日飞书总结｜锅仔Hermes」群 oc_e89af4d5d5442f6339e7145cb905a5e）。",
+      "tags": [
+        "多Hermes实例",
+        "profiles",
+        "飞书bot",
+        "权限隔离",
+        "会议纪要",
+        "部门知识库",
+        "cron日报",
+        "fallback链"
+      ],
+      "stats": { "skill": 2, "memory": 1, "evolution": 2, "node": 5 },
+      "command": "ls ~/.hermes/profiles/; grep -c arch_20261222_01 ~/evolution-dashboard/dist/data.json; cd ~/Knowledge && git log --oneline -1",
+      "details": {
+        "skill": [
+          {
+            "title": "hermes-runtime-ops 新立：多 profile / 配对审批 / 洗记忆 / fallback 链",
+            "content": "四件事写成 skill：①profile 建法 — 创建时带 --clone 复制配置与 skills，但不带飞书通道，避免两个 profile 共用一个 bot；②gateway 一个进程 multiplex 全部 profile，日志逐条 feishu connected (profile: ops/ads/scm)；③新 profile 默认开配对审批，第一个私聊者要你批准（hermes -p <p> pairing approve feishu <id>），可先用 union_id 换 open_id 预批准；④群消息两道独立门：group_policy 只管这 bot 在哪些群被允许应答，require_mention 默认 true 才是群里必须 @；⑤memory 是 profile 级、不能按人分级，所以只有三条路 — 洗记忆 / 入口控人 / 插件 hook；⑥fallback 与主模型同网关会一起挂，要跨上游；改配置只能 hermes config set。",
+            "icon": "🔌"
+          },
+          {
+            "title": "feishu-meeting-minutes 真源改「智能纪要助手」私聊 + 部门知识查重立法",
+            "content": "会议纪要真源 = 「智能纪要助手」bot 私聊：im +chat-messages-list --chat-id oc_56ec8d2f… 取每条消息里的 docx token → docs +fetch 取正文；vc +detail 的 note_id 只在要逐字稿时兜底（12 月按它只查到 2 场，实际 12 篇；9–11 月另有 82 篇）。部门知识入库前必跑 ~/Knowledge/scripts/conflict_scan.py（支持 --keywords）查重，逐条比数字/口径/条件而非只看标题；事实冲突不覆盖旧页，新旧并列写 departments/<dept>/conflicts/ 标 contested:true 等锅仔裁决，回复须带「查重：扫 N 页，候选 M 页，结论=…」一行。规则写进 4 份 department-knowledge SKILL + departments/README.md + AGENTS.md。",
+            "icon": "🔌"
+          }
+        ],
+        "memory": [
+          {
+            "title": "一个 bot = 一个信任域；敏感口径只留 default（12-23 已同步进持久记忆）",
+            "content": "三部门 Hermes 架构：default（锅仔Hermes）= 总控，只与锅仔私聊；ops（运营）/ ads（推广）/ scm（供应链）= 部门 bot，各自独立 profile、独立飞书 bot、独立 memory。知识一律落 ~/Knowledge/departments/<dept>/00-Inbox，归不了部门落 departments/default。memory 与工具权限都是 profile 级、无按人分级开关，所以敏感口径只能留在 default，部门 bot 的 memory 必须洗过（同事能对话即等于能读到 memory）。每日 08:00 飞书日报 job b59f57c68947。已写入持久记忆 2026-12-23。",
+            "icon": "🧠"
+          }
+        ],
+        "evolution": [
+          {
+            "title": "从 1 bot 全放开到 4 profile、三层门",
+            "content": "旧：单 profile 单飞书 bot，GATEWAY_ALLOW_ALL_USERS=true，谁私聊都通、群策略 open。新：4 profile（default + ops/ads/scm）一进程 multiplex；default 关掉 allow_all → FEISHU_ALLOWED_USERS + dm_policy=pairing；三个工作群设 allowlist 只放锅仔（admins 也设锅仔，不受群规则限制）；部门 memory 3.4K/2.6K 洗成 0.95K/0.59K，7 处敏感项（DOWINX 口径、办公室密码/WiFi/PIN、人名映射、GitHub/智谱凭据、lark OAuth、知识库 PAT、机器信息）全部剥离，旧文件备份在 ~/.hermes/backups/dept-memories-prewash/。",
+            "icon": "📈"
+          },
+          {
+            "title": "会议纪要 12 月「2 场」→ 12 篇；20 篇纪要回填成 DP 草稿",
+            "content": "旧口径只认 vc note_id：12 月 15 场会只查到 2 场有纪要，被用户截图打回（智能纪要助手里有 12 篇）。换真源后 12 月 12 篇齐、11 月 32 篇、9–11 月 82 篇可拉。当日把 12 月 20 篇全部分类入库：DP-0023~DP-0047 推送 GitHub（commit 78adeea），departments 骨架 ce9cfca（含 .gitkeep 保目录结构）；现有草稿 ops 3 / ads 5 / scm 12 / default 8，3 条 scm 冲突（下单至可售天数、安全库存 B 档区间、在途口径）待锅仔裁决。",
+            "icon": "📈"
+          }
+        ],
+        "node": [
+          {
+            "title": "W20–W23 四站周利润复盘：W23 断货断层",
+            "content": "W20→W23 净额 8.22M→5.06M（-39.8%）、税后 77.9万→57.0万（-41.9%）、销量 9,231→5,240（-44.3%）；利润率 9.47%→11.26% 反升（量的下滑快过成本）。根因断货：主力 SPU 可售 1–13 天（US 5A 13/58J 2；EU 68E 1/58 4；JP 58S 1、D50K 0），当日库存预警 95 SKU 中 63 个断货日 ≤12-24。JP 利润率 10.93%→5.39%（-5.5pp），LS-66D50H 单 SPU Δ利润 -10.2 万（量 1495→490）。",
+            "icon": "📍"
+          },
+          {
+            "title": "飞书开放平台扫码 3 次失败 → 改手动复制 secret",
+            "content": "建应用必须扫码登录，二维码 3 次扫码后浏览器仍拿不到 session cookie（连接一断即清）；前两个应用从复制对话框读到 secret，第三个读对话框时浏览器超时 → 让用户在凭证页点复制把 secret 发来，最快。遗留：三个应用是「智能体应用」类型，客户端显示「智能体」徽标而非「机器人」，功能等价，不为徽标重建。",
+            "icon": "📍"
+          },
+          {
+            "title": "群 @ 门槛说错并当场回滚",
+            "content": "先答「群策略 open，所以群消息会触发 default」，被用户贴截图追问「那这个是什么」→ 纠正：group_policy 只管这个 bot 在哪些群被允许应答（open = 不限制），require_mention（默认 true，群里必须 @ 到它）是另一道独立门，私聊无此门。教训：两道门分开说，别把「群允许」讲成「不用 @」。",
+            "icon": "📍"
+          },
+          {
+            "title": "429 网关故障 → fallback 同源一起挂 → 跨上游兜底",
+            "content": "15:12 起多轮「This turn did not complete」；日志 `API call failed after 3 retries. HTTP 429 chat_inspection_busy`，vision 同样 429；fallback glm-5.3-flash 与主模型同走 sub2api.hzmumian.com 于是备选也失效。修复：fallback 链加 zai/glm-5.3-flash（z.ai 直连，独立上游），hermes fallback check --live 两级 ready（2976ms / 2459ms）。权限与 fallback 都要 gateway 重启才生效（/restart）。",
+            "icon": "📍"
+          },
+          {
+            "title": "日报形态四改：两 job → 一 job → 去上限 → 单轮 08:00",
+            "content": "16:00 建两个 cron（09:00 纪要扫描 + 08:30 沟通扫描）→ 19:54 用户「三部分应该一起」→ 合并 b59f57c68947 一条日报（①沟通总结 & ⚠待我跟进 ②会议纪要 ③部门入库草稿）→ 我自加的每类 5/3/3 上限被问「什么意思」后取消 → 20:31 加 6 轮重试 → 22:56 用户「不要这么多节点，早上 8 点一次回溯完」→ 定 0 8 * * *、未 done 留待下轮、已 done 直接 [SILENT]。入库来源三类（会议纪要 / 飞书文件资料与文档链接 / 对话知识点），归不了部门 → departments/default。投递群「每日飞书总结｜锅仔Hermes」oc_e89af4d5d5442f6339e7145cb905a5e。",
+            "icon": "📍"
+          }
+        ]
+      }
+    },
+    {
       "id": "arch_20261208_01",
       "date": "2026-12-08",
       "title": "两场背靠背订房 + 压缩摘要漏进聊天：阈值 0.5→0.8 并立「只发结论」红线",
@@ -3406,6 +3484,9 @@
   ],
   "memories": [
     {
+      "content": "【多部门 Hermes 12-22】一个 bot = 一个信任域：default（锅仔Hermes）总控只与锅仔私聊；ops（运营）/ads（推广）/scm（供应链）三部门各自独立 profile + 独立飞书 bot + 独立 memory，知识写 ~/Knowledge/departments/<dept>/00-Inbox，归不了部门落 departments/default。memory 与工具权限都是 profile 级、无按人分级开关 → 敏感口径只留 default，部门 memory 必须洗过。每日 08:00 飞书日报 job b59f57c68947 投「每日飞书总结｜锅仔Hermes」群；会议纪要真源 = 智能纪要助手 bot 私聊（oc_56ec8d2f…），不是 vc note_id。详见 skill hermes-runtime-ops / feishu-meeting-minutes。"
+    },
+    {
       "content": "【交互降噪 12-08】上下文压缩摘要/系统内部交接严禁出现在飞书聊天流，只发结论。config：compression.threshold=0.8、protect_last_n=30（12-08 改，0.5/20 作废）；改 ~/.hermes/config.yaml 必须走 `hermes config set`，write_file 会被 security-sensitive 门拒。触顶阈值日志关键词 `Pre-API compression: ~N tokens near the context/output limit`。人名未知时给候选+反问，单字回复也当检索词实拉通讯录。"
     },
     {
@@ -3579,6 +3660,9 @@
   ],
   "evolutions": [
     {
+      "content": "多实例 12-22 从「单 bot 全放开」到「4 profile × 三层门」：单飞书 bot（GATEWAY_ALLOW_ALL_USERS=true、群策略 open）→ default + ops/ads/scm 四 profile 一进程 multiplex，default 改 FEISHU_ALLOWED_USERS + dm_policy=pairing，三个工作群 allowlist 只放锅仔，部门 memory 3.4K/2.6K 洗成 0.95K/0.59K、7 处敏感项剥离。同日会议纪要真源由 vc note_id（12 月仅查到 2 场）改为智能纪要助手私聊（12 月 12 篇、9–11 月 82 篇），20 篇纪要回填为 DP-0023~DP-0047 推送 GitHub（78adeea）；每日飞书日报收敛成单 job b59f57c68947（08:00 单轮跑完前一天）。"
+    },
+    {
       "content": "交互链路 12-08 从「摘要外泄不自知」到配置级修复：184,905 tokens 触顶触发 Pre-API compression，摘要被当普通消息投递给用户、连招三次追问（「你这又在做啥」→「刚刚给我发了一大段」→「不要发给我一堆乱码文字」）；定位后用两条参数把压缩推后（threshold 0.5→0.8、protect_last_n 20→30），并把「系统内文不进聊天流、只发结论」立为红线。同日会议室处置稳定在「一句需求→两场背靠背 5 分钟内订完」：13:30–14:00 白羽三期 + 14:00–15:00 电竞椅货盘测算同房连订，人名缺失只给候选不猜。"
     },
     {
@@ -3748,8 +3832,8 @@
     }
   ],
   "stats": {
-    "archives": 57,
-    "points": 238,
-    "skills": 63
+    "archives": 58,
+    "points": 248,
+    "skills": 65
   }
 }
