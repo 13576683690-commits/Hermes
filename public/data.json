@@ -1,6 +1,80 @@
 {
   "archives": [
     {
+      "id": "arch_20261224_01",
+      "date": "2026-12-24",
+      "title": "知识库照 WeKnora 重做：目录全中文化 + 1031 条 chunk 检索层；入仓口径四冲突结案",
+      "desc": "12-24 全天（feishu 两段会话 427 条、14 轮用户消息）。①上午清 SCM 口径欠账：用户「这个按照旧入仓规则走」→ DP-0058 改 resolved、12-23 宣讲的 +14/+10 不采用、DP-0057 SCM-LOGI-K31 标【不采用】（7414c73）；「欧洲+7」→ 预计入仓 = DP-0037 K21 三档 + 区域偏移 美+10 / 欧+7（914aad1），K21「不按区域分档」作废、K20 抵港→入仓 10 天留作预警标准；「FBA 暂不分所属店铺、待装柜取预计装柜数量」→ DP-0039 全案结案（0feb98f），待装柜即转在途（DP-0059 K85 已定，装柜实发后只核差量），DP-0029 K27「实际出货>0 才算有效在途」作废、K33 暂缓。②用户「obsidian 知识库拆分罗列非常杂乱，反扒 WeKnora 做拆分梳理归类命名，用中文命名」→ 先做结构（9086ee3：01-概念 / 02-实体 / 03-对比 / 04-部门知识/<部门>/{摘要,底座,冲突} / 05-查询 / 06-共享 / 90-原始资料 / 脚本，78 篇部门页改 DP-XXXX 中文主题.md，00-索引.md 由 build_index.py 生成、--check 死链 0，96 处 wikilink 全改）；跑一半撞 tool 迭代上限被用户催「继续跑完」并追问「内容还打包在一起，WeKnora 怎么做 RAG+WIKI」→ 抓 weknora 官方文档拆链路，给 A（只规范条目）/ B（A + chunk 库）/ C（一条一 note）三档，用户「可以 B」→ 落地 0aff0f6：推广 10 页 193 条宽表改列表、条间加空行（空行=chunk 边界、对应 WeKnora 条目式 overlap 0）、建 07-分块/chunks.jsonl 1031 chunk（851 条目 + 180 段落，含 chunk_id/dept/section/scope/evidence/hash/contested）、检索工具 脚本/search_chunks.py 实测「预计入仓 待装柜」命中 DP-0039 裁决段；连带改 SCHEMA、说明.md、department-knowledge skill、08:00 日报 cron prompt、conflict_scan.py SCAN_DIRS；顺手 git gc 把 1.8G 松散对象打成 1 个 pack。③KN 归档：用户发现侧栏 meeting-intelligence-local → 旧 Codex 交接知识层 94 篇 KN-xxxx，已冻结、与 DP 无重复（最高 Jaccard 0.11）→ 「B 全量过一遍，先归类跟我确认再写」→ 出方案 93 篇 → 17 页 / 92 条（DP-0067~DP-0083），不收录 1 条，三个问题等锅仔答，未写入。④16:43 约「渠道库存SKU盘点」会议室1，16:45–17:45 成交（event 6c58ab39-…，vc 394999041）。",
+      "tags": [
+        "知识库重构",
+        "WeKnora",
+        "chunk 检索层",
+        "Obsidian",
+        "入仓口径",
+        "DP-0039",
+        "口径裁决",
+        "会议室预订",
+        "git gc"
+      ],
+      "stats": { "skill": 2, "memory": 1, "evolution": 2, "node": 4 },
+      "command": "ls ~/Knowledge/07-分块 && wc -l ~/Knowledge/07-分块/chunks.jsonl && python3 ~/Knowledge/脚本/build_index.py --check | tail -3",
+      "details": {
+        "skill": [
+          {
+            "title": "department-knowledge 新增 3 篇 reference：WeKnora 知识模型 / vault 重构手册 / KN 归档提炼",
+            "content": "weknora-knowledge-model.md 抄清整套链路：源文档 → docreader 解析 → 分块 → 多路索引 → 检索 → 生成。分块默认 512 字 / overlap 80，auto 走 heading → heuristic → legacy 回退链（legacy 保底不返空）；父子块 parent 4096 / child 384（搜子块、答用父块）；条目式资料（FAQ/字典/参数表）overlap 设 0、块 200–400 字防相邻条目互相污染，长叙事 1000–2000 / overlap 150–200；13 种 chunk 类型；4 个独立索引开关（向量 / BM25 / Wiki 生成 / 图谱）；检索 = 向量+BM25 双路召回 → RRF 融合 → Rerank → 查询改写；Wiki 生成是 Pass0 抽候选 slug → Pass1..N 逐 chunk 打引用 → Reduce 按 slug 增量合并（硬约束：严格接地、禁幻觉、禁自链）→ Finalize 纯 SQL 建索引页、清死链、InjectCrossLinks；6 类页面 + SourceRefs/ChunkRefs。本库落地口径：页 = 给人看的 wiki 视图，chunk = 给机器的检索视图，落地为 脚本/build_chunks.py + 07-分块/chunks.jsonl + 脚本/search_chunks.py。",
+            "icon": "🔌"
+          },
+          {
+            "title": "vault-restructure.md 迁移手册 + kn-archive-ingest.md 提炼流程",
+            "content": "迁移手册：目录中文化必须同批改 6 处，少一处次日 08:00 日报就写空 —— 目录/文件名、96 处 wikilink 与表格转义、build_index.py 索引、conflict_scan.py SCAN_DIRS、department-knowledge skill 与 cron prompt 路径、.obsidian/app.json 附件路径；page_type 三值 summary | synthesis | conflict；验收靠 build_index.py --check 死链 0。提炼流程：把旧归档全量过一遍（93 篇）→ 按部门并页（不一条一篇）→ 与现有 chunk 库跑 Jaccard 查重（最高 0.11 = 无重复）→ 先出方案+三点确认（归类怎么并 / 原来 confirmed 的怎么写 status / 跨域内容挂哪个部门）→ 锅仔点头才落盘；条目 ID 用 页代码-K01，出处写 ｜源: KN-0053（MI-0047,MI-0051）。",
+            "icon": "🔌"
+          }
+        ],
+        "memory": [
+          {
+            "title": "入仓口径三条定稿（DP-0039 全案结案，12-23 新口径全部回滚）",
+            "content": "预计入仓天数 = DP-0037 K21 三档（预计抵港 / 实际抵港 / 提货）+ 区域偏移 美国 +10 / 欧洲 +7（DP-0029 K28）；K21 的「不按区域分档」作废，12-23 宣讲的 +14 / +10 不采用（DP-0058 resolved、DP-0057 SCM-LOGI-K31【不采用】）；K20「抵港→入仓 10 天」仍是预警标准。待装柜即转在途、按预计装柜数量计（装柜实发后只核差量），不必等装柜完成 —— 否则成品/在途各算一次 = 双计；DP-0029 K27「实际出货数量 > 0 才算有效在途」作废。FBA 在途表暂不分所属店铺（DP-0037 K23 生效，DP-0029 K33 暂缓、不算推翻）。落盘在 ~/Knowledge 04-部门知识/供应链 摘要（DP-0039 / DP-0058），四条裁决分三次推送（7414c73 / 914aad1 / 0feb98f）。",
+            "icon": "🧠"
+          }
+        ],
+        "evolution": [
+          {
+            "title": "知识库从「一页一整块」到「页 + chunk 双层」：1031 个检索单元",
+            "content": "旧：78 页 / 656 条列表条目 + 202 条推广宽表行，一页就是一整块、条目只是文件里的一行，机器没法按条检索（推广 10 页 193 条是 markdown 宽表）。新：条间加空行当 chunk 边界、推广宽表 193 条改列表条目、build_chunks.py 产出 07-分块/chunks.jsonl 共 1031 chunk（851 条目 + 180 段落），字段 chunk_id（DP-0003#M-01）/ dept / section / scope / evidence / text / source / hash / contested；search_chunks.py 实测「预计入仓 待装柜」→ DP-0039 裁决段、「ACoS 分母」→ M-01。同日 git gc 把 1.8G 松散对象打成 1 个 pack（.git 1.6G），之前 push 卡到 signal 15 的问题消失；远端提示历史 5 个 64–87MB 的 evernote zip 建议走 LFS（未动）。",
+            "icon": "📈"
+          },
+          {
+            "title": "口径欠账一次清账：DP-0039 三条冲突 + DP-0058 一天全结案",
+            "content": "DP-0039 从「冲突待裁」到 contested:false：冲突一（欧 +7 vs 统一 +10）→ K21 三档 + 区域偏移 美+10/欧+7；冲突二（待装柜阶段取什么数）→ 取预计装柜数量、待装柜即转在途；冲突三（FBA 要不要分店铺）→ 暂不分，K33 标暂缓不算推翻。DP-0058 预计入仓天数按旧口径 → resolved，12-23 宣讲的 +14/+10 与 DP-0057 SCM-LOGI-K31 一起标【不采用】但原话留作来源记录。同批把 12-23 漏 commit 的 10 篇草稿补推上去（7414c73 / 914aad1 / 0feb98f）。",
+            "icon": "📈"
+          }
+        ],
+        "node": [
+          {
+            "title": "KN 归档 93 篇全量提炼方案：17 页 / 92 条，等锅仔答三点才落盘",
+            "content": "用户「B 全量过一遍，提取有用的不重复内容，先归类跟我确认，没问题再写入」→ 93 篇归 17 页 / 92 条（DP-0067~DP-0083）：运营 8 页 34 条（清货与亏损款处置、定价与促销纪律、链接诊断与变更纪律、经营评估与复盘口径、欧洲站分层经营、Listing 产出与上线验证、店铺结构与主推款选品、多渠道平台经营）、推广 3 页 17 条（广告执行基线、站外与 Deal 节奏、TikTok 渠道与达人）、供应链 3 页 15 条（海外仓运营与报价治理、大件履约与配送测试、库存治理与发货纪律）、总控 3 页 26 条（桨板品牌与渠道策略、桨板设计与评审方法、管理与经营方法论）；不收录 1 条（KN-0011，D5A 当期不改链接，纯个案无复用规则）；与现有 chunk 库查重最高 Jaccard 0.11 = 无重复；明细附件 ~/Downloads/KN归档入库方案-20261224.md。三个待答：①归类行不行 ②原 KN 15 条【已确认】跟着写 confirmed 还是全先 draft ③桨板（黑泰克）17 条放 总控/摘要/ 可以吗。未写入，等回复。",
+            "icon": "📍"
+          },
+          {
+            "title": "侧栏那个 meeting 是什么：旧 Codex 会议层 94 篇 KN，已冻结、与 DP 无覆盖",
+            "content": "用户「我看还有一个 meeting 的分类是什么」→ meeting-intelligence-local 是旧会议知识层的产物：94 篇 KN-xxxx 分在 00-Inbox（79）+ knowledge（15），已冻结不再新增、已被 .gitignore 忽略、内容与现在的 04-部门知识 重复（同一批会议，现在用 DP-xxxx）。还在侧栏是因为 Obsidian 的 userIgnoreFilters 只影响搜索/图谱/反链，文件树照列；不能随便改名挪走 —— 每周五 17:00 的周报候选 job 03d505998e41 脚本硬编码了这个路径。两条路等用户选：①停/暂停周报 job 后整个目录挪出 vault（如 ~/Knowledge-archive/）②留着当只读历史归档。用户追问「里面的信息有用的拉出来放知识库了吗」→ 没有：KN 覆盖 63 场会议、08-21→12-02，DP 只覆盖 12-01 起（DP-0026 起），相似度扫描 93 条最高 0.11，无一条达到已覆盖。",
+            "icon": "📍"
+          },
+          {
+            "title": "大改造跑到一半撞 tool 迭代上限 → 用户「继续跑完」；A/B/C 三档选型用户选 B",
+            "content": "结构改造一次塞进一个回合，中途触发 the maximum number of tool-calling iterations 被截断，用户贴回上限提示并要求「继续跑完」，同时点出「里面内容没有逐条拆分，还是打包在一起」——这才是任务的真需求（不是改目录名，是拿到可检索的最小单元）。补救：读 WeKnora 官方文档（WebSearch + browser_exec 抓 docs 的 chunking / wiki / retrieval 三页）→ 摊开本库缺口 → 给 A 轻 / B 中（推荐）/ C 重三档 → 用户「可以 B」。教训：大改造拆批次、每批先 commit 保住进度，别指望一个回合跑完。",
+            "icon": "📍"
+          },
+          {
+            "title": "会议室1 渠道库存SKU盘点 16:45–17:45：先给逐小时结论再问几点",
+            "content": "16:42 用户「约一个日程 渠道库存SKU盘点 一个小时 会议室1」→ 未直接建会：先逐小时探空（今天会议室1 的 09–15 全占、16:00 后空；明天全天空）→ 反问几点开始（lark-cli 1.0.87 无 calendar +agenda --date，改走别的参数；提示可升级到 1.0.101）→ 用户「现在开始 一个小时」→ 16:45–17:45 成交：event 6c58ab39-b326-40d5-9aab-6aa6631175fe_0、会议室1-万象城(13)、vc.feishu.cn/j/394999041、房间+郭仔已 accept。16:43 提问 → 16:45 回执，约 2 分钟。",
+            "icon": "📍"
+          }
+        ]
+      }
+    },
+    {
       "id": "arch_20261223_01",
       "date": "2026-12-23",
       "title": "每日飞书日报定版：砍掉计数与条数上限，两处改表格",
@@ -3530,6 +3604,9 @@
   ],
   "memories": [
     {
+      "content": "【入仓口径 12-24】预计入仓天数 = DP-0037 K21 三档（预计抵港 / 实际抵港 / 提货）+ 区域偏移 美国 +10 / 欧洲 +7；12-23 宣讲的 +14/+10 不采用（DP-0058 resolved、DP-0057 SCM-LOGI-K31【不采用】）；K20 抵港→入仓 10 天仍是预警标准。待装柜即转在途、按预计装柜数量计（装柜实发后只核差量），DP-0029 K27 作废；FBA 在途表暂不分所属店铺（K33 暂缓）。DP-0039 全案 contested:false 结案。"
+    },
+    {
       "content": "【飞书日报格式 12-23】日报定版三段：⚠ 要你处理（表格 谁|要我做什么|状态）→ 昨日要点（· 列表，不设条数上限，只写有结论/决策/卡点/明确待办的）→ 会议纪要（表格 标题|部门）+ 入库 N 篇；表格列数 ≤3，没内容写「无」。契约固化在 ~/.hermes/cron/prompts/daily_brief.txt（12-24 08:00 起生效，日报 job b59f57c68947 每次读 prompt）。计数/查重过程/DP 编号/部门逐条明细不进日报（留 Obsidian 草稿）；禁止自加条数上限，被纠两次。"
     },
     {
@@ -3709,6 +3786,9 @@
   ],
   "evolutions": [
     {
+      "content": "知识库 12-24 从「一页一整块」到「页 + chunk 双层」：照 WeKnora 链路（解析→分块→多路索引→检索）反推自己的缺口，目录全中文化（01-概念 / 02-实体 / 03-对比 / 04-部门知识/<部门>/{摘要,底座,冲突} / 05-查询 / 06-共享 / 07-分块 / 90-原始资料 / 脚本）+ 78 篇部门页改 DP-XXXX 中文主题.md + build_index.py 自动索引（死链 0）；推广 10 页 193 条宽表改列表、条间空行当 chunk 边界，build_chunks.py 产出 07-分块/chunks.jsonl 1031 chunk（851 条目 + 180 段落），search_chunks.py 可按条检索。同日入仓口径四冲突全结案（美+10/欧+7、待装柜即转在途、FBA 暂不分店铺、12-23 宣讲口径回滚）；git gc 把 1.8G 松散对象打成 1 pack。"
+    },
+    {
       "content": "飞书日报 12-23 一天三轮收敛到定版：10:37「格式看起来很复杂」→ 砍掉 4 类计数与非决策内容得三段版；11:09 贴图打回「最多 5 条」→ 取消条数上限；12:01「能不能部分用表格」→ 「要你处理」3 列、「会议纪要」2 列改表格并定列数 ≤3。改动落在 cron prompt 文件、每改跑 feishu_daily_brief.py 自检、次日 08:00 生效；取向从「多写显得专业」转为「只留决策信息，扫一眼看完」。同日会议室 13:01 问 → 13:02 回执 98 秒订完（会议室5 连占到 16:00，换会议室2-in77）。"
     },
     {
@@ -3884,8 +3964,8 @@
     }
   ],
   "stats": {
-    "archives": 59,
-    "points": 252,
-    "skills": 65
+    "archives": 60,
+    "points": 261,
+    "skills": 67
   }
 }
