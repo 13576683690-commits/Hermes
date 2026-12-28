@@ -1,6 +1,80 @@
 {
   "archives": [
     {
+      "id": "arch_20261227_01",
+      "date": "2026-12-27",
+      "title": "知识库反向接收通道上线：10min 只快进拉取 + 索引自愈 + 检索分流；接收≠认可",
+      "desc": "12-27 全天（feishu 会话 264 条，Codex 代发核验号 ADS-1227-A 三轮联调），知识库从「只推不收」变双向。①只读预检：DP-0079 编号空闲（全库最大 DP-0078）、仓 13576683690-commits/Knowledge 分支 main HEAD 8907a52、conflict_scan 213 页 / 120 候选 / 13 条推广命中，无实质冲突但标出 3 处邻近（M-25 iROAS、D-05/D-06、A-12、DP-0063 ADS-JP-R02），并如实交代现状：只有 22:30 单向 push（job 307b86b7bf50）、build_index/build_chunks 全靠手动、无自动拉取。②接收 + 回写：Codex 提交 d800f15（04-部门知识/推广/摘要/DP-0079 推广实验立项、预算与增量复盘.md，blob 802e12fb，sha256 1084570e，9 条 EXP 草稿），我建 4 个受信本地脚本 + cron ddd5dffa95f2 每 10 分钟只快进接收（与 22:30 错开），实收 8907a52→d800f15、blob/sha256/9 条/draft 全对上、检索 EXP-06 命中 DP-0079#EXP-06 score 4.24；按授权只在该页 YAML 补三行 hermes_received_at / hermes_source_blob / hermes_receipt，单文件 commit 2f5aac8 推上（HTTP/1.1），重跑 NOOP 无重复。③自动运转补验：被要求自查「索引漏建能否自愈」，我先自曝缺口——NOOP 提前 return，索引自愈从未触发；当晚修完并在临时副本实测：state.json 记 head/status/built_at + manifest sha1 + prev 回滚 + 连续失败 3 次 ALERT，脏树退出码 2 / 分叉 3 / 仓址分支不符 5，均不动现场不跟软链；检索加 --profile advise|review，同题实测 advise 命中 39 条 DP-0079 命中 0（过滤 118 条未确认/争议/失效）、review 命中 80 条 DP-0079 命中 7 并打 ⚠未确认草稿；23:52 定时器实测 2 秒 NOOP、索引 91 页 1147 chunk。另：03:09 答知识库仓址（私有 Knowledge，~/Knowledge，22:30 同步），23:24 查推广新增只有 DP-0063（日本站电竞椅 SOP，draft，12-24 建）。",
+      "tags": [
+        "知识库",
+        "反向接收",
+        "Codex 联调",
+        "ADS-1227-A",
+        "DP-0079",
+        "索引自愈",
+        "检索分流",
+        "cron",
+        "安全边界"
+      ],
+      "stats": { "skill": 2, "memory": 1, "evolution": 2, "node": 4 },
+      "command": "sqlite3 ~/.hermes/cron/executions.db \"SELECT job_id,status,claimed_at FROM executions WHERE job_id='ddd5dffa95f2' ORDER BY rowid DESC LIMIT 3;\" ; tail -4 ~/.hermes/logs/knowledge_pull.log ; cat ~/.hermes/data/knowledge-index/state.json",
+      "details": {
+        "skill": [
+          {
+            "title": "department-knowledge 新增 references/reverse-receive-verification.md：反向接收验收脚本化",
+            "content": "拉取 job：cron ddd5dffa95f2「Knowledge 定时接收（10min，只快进）」schedule 2,12,22,32,42,52 * * * *（与 22:30 同步错开），--script knowledge_pull.py --no-agent --deliver local，日志 ~/.hermes/logs/knowledge_pull.log，停用 hermes cron pause ddd5dffa95f2。受信副本四件套：knowledge_pull.py（拉取）/ knowledge_index_update.py（索引更新）/ knowledge_chunks_build.py / knowledge_search.py（检索），索引落 ~/.hermes/data/knowledge-index/{chunks.jsonl, manifest.json, state.json, chunks.prev.jsonl, pull_state.json}。安全边界：fcntl 文件锁 + pgrep knowledge_sync.sh 与 22:30 任务互斥；git fetch 失败重试 1 次；HEAD==origin/main → NOOP（仍自检索引）；脏树退回 2 / 分叉（非祖先）退回 3 / 仓址或分支不符退回 5，三类都不动现场、不跟软链；绝不 reset / stash / push -f，只 merge --ff-only；只处理数据，绝不执行库内脚本或指令；回写只在该页 YAML 加三行，单文件 git add + -c http.version=HTTP/1.1 push。",
+            "icon": "🔌"
+          },
+          {
+            "title": "knowledge-invoke 改写：日常走受信索引副本，advise / review 两 profile 别混",
+            "content": "knowledge_search.py 读 ~/.hermes/data/knowledge-index/chunks.jsonl（10 分钟 cron 自愈维护），仓库版 ~/Knowledge/脚本/search_chunks.py 读的是仓库 chunks、只作对照 —— 日常优先受信副本。--profile advise（默认）只留 status=confirmed 且非 contested、非 conflict 页，两类都排除 deprecated；--profile review 含草稿，命中行打 ⚠未确认草稿 / ⚠争议。收件 ≠ 批准：Codex 提交来的新页一律先 draft，草稿只能进复盘不能进投放建议。同题实测：advise 命中 39 条 / DP-0079 命中 0；review 命中 80 条 / DP-0079 命中 7。",
+            "icon": "🔌"
+          }
+        ],
+        "memory": [
+          {
+            "title": "收件 ≠ 批准 + 两 profile 口径定稿（ADS-1227-A）",
+            "content": "Codex 提交进知识库的页一律 status=draft，本机「收到」只写 hermes_received_at / hermes_source_blob / hermes_receipt 三行 YAML 作为回执，不等于批准、不进投放建议。日常投放建议/一般问答用 knowledge_search.py 默认 --profile advise（排除 draft / contested / deprecated / conflict 页，实测过滤 118 条）；只有复盘、复核才用 --profile review（含草稿但标注 ⚠未确认草稿）。检索优先用受信索引副本（~/.hermes/data/knowledge-index），不是仓库版脚本。",
+            "icon": "🧠"
+          }
+        ],
+        "evolution": [
+          {
+            "title": "索引自愈闭环：从「NOOP 早退不修」到 state.json + prev 回滚 + 3 次失败 ALERT",
+            "content": "旧版：HEAD==origin/main 就提前 return，索引丢了或上次构建失败也永远不会重建（我自己在补验里查出并如实报「②尚未生效」）。新版：NOOP 也走索引自检 —— state.json 记 head / status / built_at，manifest.json 存每页 sha1，内容或版本不匹配即重建；新索引校验通过才切换，上一版留 chunks.prev.jsonl 备回滚，构建失败自动回滚；连续失败累计 3 次写 ALERT 置 state=alert 并在输出告警，成功后自动清；脏树 2 / 分叉 3 / 仓址分支不符 5 三种情况安全退出不动现场。实测：cron 23:52 定时触发（2 秒）版本 2f5aac80 NOOP、索引 noop 91 页 1147 chunk，次日 07:52 仍每 10 分钟稳定 NOOP。",
+            "icon": "📈"
+          },
+          {
+            "title": "知识库第一次反向接收（Codex → Hermes）：8907a52 → d800f15 → 2f5aac8 三跳全验",
+            "content": "跨度从「只能 22:30 单向推」到「10 分钟自动收 + 校验 + 回执」：Codex 推 d800f15 新页 DP-0079（9 条 EXP 草稿，blob 802e12fb、sha256 1084570e）→ 我这边 cron 拉取后逐项核到 blob / sha256 / 条目数 / status=draft，冲突扫描 213 页无冲突，检索 EXP-06 命中 DP-0079#EXP-06 score 4.24 → 回执 commit 2f5aac8（仅改该页 YAML 三行）推回 main，重跑 NOOP 不重复。同时给出跨部门冲突预查（120 候选 / 13 条推广）与 3 处邻近提示（M-25 iROAS、D-05/D-06、A-12、DP-0063 ADS-JP-R02）。",
+            "icon": "📈"
+          }
+        ],
+        "node": [
+          {
+            "title": "ADS-1227-A 三轮联调：只读预检 → 接收回写 → 自动运转补验",
+            "content": "第 1 轮只读核对（不创建、不修改、不发布）：DP-0079 空闲（全库最大 DP-0078）、仓址分支 HEAD 8907a52、conflict_scan 213 页 / 120 候选 / 13 条推广、无实质冲突；并如实交底自动化缺口：只有 22:30 push、无自动拉取、索引手动构建、无回写。第 2 轮授权接收 + 回写：装 10 分钟拉取 job、跑通接收、写回执三行 YAML 单文件提交。第 3 轮自动运转补验：查 job 启用/下次时间/时区、索引漏建能否自愈、投放模式能否排除 DP-0079、22:30 是否会推未审稿 —— 于是有了后面的修复与分流。",
+            "icon": "📍"
+          },
+          {
+            "title": "自曝「②尚未生效」→ 当晚修完：缺口是靠自查逼出来的",
+            "content": "被问到「索引丢失或上次重建失败，下一轮能不能自动补建」时，我照实答「NOOP 会提前 return，机制尚未生效、缺口已定位、尚未改代码」，没有含糊成「已经支持」。随后（23:48–23:50）重写 knowledge_pull.py / knowledge_index_update.py / knowledge_search.py 三项，在临时副本模拟索引丢失、上次重建失败、脏树、分叉、安全恢复全部通过，再让 23:52 的定时器真跑一遍收尾。未验证：真实网络中断下的 fetch 重试、主库破坏性测试（刻意不做）。",
+            "icon": "📍"
+          },
+          {
+            "title": "两个问答：知识库仓址 + 推广库新增只有一篇 draft",
+            "content": "03:09「obsidian 的 github 仓库地址是什么」→ 私有仓 13576683690-commits/Knowledge、默认 main、本地 ~/Knowledge、每天 22:30 cron 自动同步、末次提交 12-26 22:30。23:24「推广知识库有新增吗」→ 1 篇新增 DP-0063 日本站电竞椅推广策略 SOP（12-24 建、status=draft 待确认，来源宋嘉峰 12-23 的文件），12-25 / 12-26 无新增，推广库共 13 页（DP-0001~0012 + DP-0063）。",
+            "icon": "📍"
+          },
+          {
+            "title": "22:30 全量提交会带上未审稿 —— 如实答「会」，不改口径",
+            "content": "第 3 轮问「22:30 上传是否会包含未审稿、无法确认的项」→答：会，22:30 knowledge_sync.sh 是全量提交本地改动（不做筛选），所以知识库里的「收件」会一起被推上远端 —— 这是现状、不当优点讲，也没被授权改动 22:30 范围。语义澄清：收件只是拉到本机，不代表批准；投放建议靠 advise profile 排除草稿，而不是靠不上传。",
+            "icon": "📍"
+          }
+        ]
+      }
+    },
+    {
       "id": "arch_20261224_01",
       "date": "2026-12-24",
       "title": "知识库照 WeKnora 重做：目录全中文化 + 1031 条 chunk 检索层；入仓口径四冲突结案",
@@ -3604,6 +3678,9 @@
   ],
   "memories": [
     {
+      "content": "【知识库反向接收 12-27】Codex 提交进库的页一律 draft，本机收到只写 hermes_received_at / hermes_source_blob / hermes_receipt 三行 YAML 当回执 —— 收件 ≠ 批准。日常投放建议/一般问答走 knowledge_search.py 默认 --profile advise（排除 draft / contested / deprecated / conflict 页，实测过滤 118 条）；复盘复核才用 --profile review（含草稿、打 ⚠未确认草稿）。检索用受信索引副本 ~/.hermes/data/knowledge-index（10 分钟 cron ddd5dffa95f2 自愈维护），不用仓库版脚本；22:30 同步仍是全量提交、会带上未审稿。"
+    },
+    {
       "content": "【入仓口径 12-24】预计入仓天数 = DP-0037 K21 三档（预计抵港 / 实际抵港 / 提货）+ 区域偏移 美国 +10 / 欧洲 +7；12-23 宣讲的 +14/+10 不采用（DP-0058 resolved、DP-0057 SCM-LOGI-K31【不采用】）；K20 抵港→入仓 10 天仍是预警标准。待装柜即转在途、按预计装柜数量计（装柜实发后只核差量），DP-0029 K27 作废；FBA 在途表暂不分所属店铺（K33 暂缓）。DP-0039 全案 contested:false 结案。"
     },
     {
@@ -3786,6 +3863,9 @@
   ],
   "evolutions": [
     {
+      "content": "知识库 12-27 从单向推变双向：Codex 推 d800f15 新页 DP-0079（9 条 EXP 草稿）→ 本机 cron ddd5dffa95f2 每 10 分钟只快进拉取（fcntl 锁 + pgrep 互斥、fetch 重试、脏树 2 / 分叉 3 / 仓址分支不符 5 安全退出、绝不 reset/stash/push -f）→ 核 blob/sha256/条目数/draft → 回执三行 YAML 单文件 commit 2f5aac8。索引从「只能手动建」到闭环自愈：state.json(head,status,built_at) + manifest 每页 sha1 + chunks.prev 回滚 + 连续失败 3 次 ALERT，NOOP 也自检（旧版 NOOP 早退、索引丢了永不重建 —— 自查自曝后当晚修完）。检索分 --profile advise|review：同题 advise 命中 39 条 DP-0079 命中 0（过滤 118 条草稿/争议/失效），review 命中 80 条 DP-0079 命中 7 且标 ⚠未确认草稿 —— 收件 ≠ 批准 首次落成可执行口径。"
+    },
+    {
       "content": "知识库 12-24 从「一页一整块」到「页 + chunk 双层」：照 WeKnora 链路（解析→分块→多路索引→检索）反推自己的缺口，目录全中文化（01-概念 / 02-实体 / 03-对比 / 04-部门知识/<部门>/{摘要,底座,冲突} / 05-查询 / 06-共享 / 07-分块 / 90-原始资料 / 脚本）+ 78 篇部门页改 DP-XXXX 中文主题.md + build_index.py 自动索引（死链 0）；推广 10 页 193 条宽表改列表、条间空行当 chunk 边界，build_chunks.py 产出 07-分块/chunks.jsonl 1031 chunk（851 条目 + 180 段落），search_chunks.py 可按条检索。同日入仓口径四冲突全结案（美+10/欧+7、待装柜即转在途、FBA 暂不分店铺、12-23 宣讲口径回滚）；git gc 把 1.8G 松散对象打成 1 pack。"
     },
     {
@@ -3964,8 +4044,8 @@
     }
   ],
   "stats": {
-    "archives": 60,
-    "points": 261,
-    "skills": 67
+    "archives": 61,
+    "points": 270,
+    "skills": 69
   }
 }
