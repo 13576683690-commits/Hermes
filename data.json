@@ -1,6 +1,85 @@
 {
   "archives": [
     {
+      "id": "arch_20261231_01",
+      "date": "2026-12-31",
+      "title": "报销审批自动化当日闭环：紫鸟 3 笔代提单（¥419 / 3 张境外单 PENDING，合并单撤回按项目拆）+ Knowledge 分叉 249 次失败归零",
+      "desc": "12-31（feishu 会话 717 条 / 33 轮）。①报销审批从零起步当日交付：读《财务管理制度及流程 2025》（窗口每月 14–15 / 30–31、费用 60 天内必报、无发票不报、同窗多笔须并单）→ lark-cli approval 域盘点（approvals search / instances initiated / instances get 只能 user；bot 能批量列实例但 current_nodes、tasks 为 null）→ 补授 approval:approval:read / instance:read / task:read → 拉 12 月「报销审批」63 单 / 111,270.5 元（通过 43 / 待审 12 / 撤回 6 / 拒绝 2；平均审批 103h、中位 76h、最长 297h）→ 跑通「账单截图 + 订单截图 → 读票面 → 问缺字段 → 拼单 → 上传附件 → 提交」。窗口最后一天提 3 笔紫鸟设备续费（99 / 88 / 144）：先合并成 202612310035（Dowinx 187）+ 202612310036（Meenice 144），锅仔按订单截图设备信息反查店铺/项目/主体后指出跨项目 → 撤回 202612310035（CANCELED）拆成 202612310045（JUNAO 88）+ 202612310046（Dowinx 99），三张均 PENDING；144 元命中重复嫌疑（郑启明 202611060020 明细含「紫鸟续费 144」），已在 202612310036 备注请财务核对，锅仔定先提（可能 rick 提错）。设备→店铺→项目映射落盘 ziniao_devices.json（23 台，IP/归属地）+ ziniao_map.json（15 确认 / 8 待确认）+ ziniao_lookup.py。②知识库：10 分钟接收 job ddd5dffa95f2 连续失败 249 次（本地 395dc2a 与 origin/main 29288aa 分叉，领先 2 / 落后 3）→ rebase 合并推送 HEAD c1278f0、索引重建 126 页、consecutive_failures 归 0（01-01 07:52 复跑 noop OK）；22:30 sync 脚本补两处防护（先 fetch、能 ff 就 ff；push 被拒则 rebase 追平，冲突立刻 abort 保留现场）已实跑验证。③杂项：李思华雷萨在途在产校对 cron 26fb4d0f12b6 从「周一+周四 9:00」改「每周四 9:00」（下次 1-07）；Codex 卸载重装（卸 Codex++.app / ~/.codex-session-delete / 缓存 com.bigpizzav3.codexplusplus / npm @openai/codex@0.162.0，装 0.180.0；摘掉 config.toml + auth.json 里的 Codex++ 网关留 .codexplus.bak → codex 现未登录；/Volumes/Codex++ DMG 挂载残留推出）；姓名映射补「亚瑟 = 宋嘉峰」。④故障：一次回复把同段话输出两遍（锅仔「你怎么又开始错乱了」），认故障后重报要点。",
+      "tags": ["飞书审批", "报销自动化", "lark-cli", "紫鸟设备", "Knowledge 同步", "分叉修复", "Codex", "cron 调整"],
+      "stats": { "skill": 3, "memory": 2, "evolution": 2, "node": 5 },
+      "command": "sqlite3 ~/.hermes/state.db \"SELECT id,role,length(content) FROM messages WHERE session_id='20261222_135543_27a5e788' AND date(timestamp,'unixepoch','+8 hours')='2026-12-31' ORDER BY id;\" ; ls -la ~/.hermes/data/reimb/ ; cat ~/.hermes/data/knowledge-index/pull_state.json",
+      "details": {
+        "skill": [
+          {
+            "title": "新建 skill feishu-approval-automation：审批读侧全通 + 代提单全流程（含 7 个坑）",
+            "content": "SKILL.md 12053 字节 + references/reimbursement-form.md（控件 id / 选项表）+ references/guozai-reimbursement-and-ziniao-map.md。固化：身份分工（`approvals search` / `instances initiated` / `instances get` 的 current_nodes·tasks 只能 user；bot 详情这两项为 null、user_id 是员工短 id 不能按人筛）；`instances` 列表 start_time/end_time 是毫秒（传秒静默返空）、page_size ≤50 需 page_token 翻页；`instances get` 参数名为 instance_code；附件上传必须 `--as bot`（user 报 99991668）走 `/open-apis/approval/v4/files/upload` 取 `urls_detail[].code`；`--data @file` 只收当前目录相对路径（cd 到草稿目录再 `--data @./draft.json`）；radioV2 的 value 要取 option 的 value（不是选项文字）、amount 带 currency CNY、付款总金额是 formula 须等于明细合计；`项目` 是整单单选 → 跨项目必须按项目拆单，拆错用 `instances cancel` 撤回重提（附件 file code 可复用、uuid 换新）。",
+            "icon": "🔌"
+          },
+          {
+            "title": "紫鸟设备↔店铺↔项目映射落盘（23 台）+ 查表脚本 ziniao_lookup.py",
+            "content": "从 3 张紫鸟后台设备列表截图落盘 `~/.hermes/data/reimb/ziniao_devices.json`（23 条：设备名 / IP / 归属地，另有可读版 .md）与 `ziniao_map.json`（设备 ↔ 绑定账号 ↔ 店铺 ↔ 项目 ↔ 置信度，确认 4 / 极有把握 15 / 待定 8），查表 `python3 ~/.hermes/scripts/ziniao_lookup.py <IP或设备名>`。锅仔逐条纠正后定值：TK MEENICE → MEENICE-TK-US-香港沐光 / Meenice；Meenice（汽配）→ Meenice-Amazon-US-香港沐光 / Meenice；香港觅远亚马逊新店 → Dowinx-Amazon-US-香港觅远(3店) / Dowinx；YANPENG-DOWINX → 项目 Dowinx、店铺「通用」（该店暂未绑领星，报销 93 个店铺选项里没有）。本轮 3 笔按 IP 全命中：38.132.210.54（美国-佛罗里达 S38）、3.140.176.154（美国-俄亥俄亚马逊云，不可远程）、11-06 那台。",
+            "icon": "🔌"
+          },
+          {
+            "title": "Knowledge 同步脚本 knowledge_sync.sh 补 fetch 快进 + push 被拒 rebase 兜底",
+            "content": "~/.hermes/scripts/knowledge_sync.sh（备份 knowledge_sync.sh.bak.20261231）加两段：① 进目录先 `git fetch`，`merge-base --is-ancestor HEAD origin/main` 成立时按落后 commit 数 ff-only 快进并打日志，快进失败即 exit 1 保留现场；② push 被拒（远端领先）则 `git fetch` + `git rebase origin/main` 后补推，rebase 冲突立刻 `git rebase --abort` 并 exit 1 保留现场。修的是「22:30 每日同步连续两天 push 被拒却静默」的盲点，已实跑验证通过。",
+            "icon": "🔌"
+          }
+        ],
+        "memory": [
+          {
+            "title": "报销填单红线：只有「申请部门」可静默默认，收款人默认郭毅但每次仍要问一句",
+            "content": "锅仔 12-31 原话「申请部门默认都是电竞椅事业部 但是下面这些需要确认才行」「收款人和收款账户 我没有说的话 那就默认是我 但是你要问一句」。执行口径：申请部门＝电竞椅事业部 静默填、不再询问；公司主体、是否分摊至店铺、项目、平台和店铺名称、收款人、收款账户、付款项目、金额、说明、日期、附件 一律列出请他确认（附建议值：公司主体 杭州木强网络科技有限公司 / 分摊 是 / 平台 通用 / 店铺 通用 / 收款人 郭毅 / 支付宝 13576683690，回「按建议」即采用）。紫鸟类费用凭证＝付款截图 + 订单截图两张即可、不需发票（锅仔口径）；设备名/IP 只在订单详情里。项目为整单单选，跨项目必拆单。已写入 feishu-approval-automation skill，未入持久 memory.md。",
+            "icon": "🧠"
+          },
+          {
+            "title": "李思华雷萨在途在产校对降频：每周四 9:00（原周一 + 周四）",
+            "content": "锅仔 12-31「以后思华库存校对就每周校对一次就行 每周四」→ cron 26fb4d0f12b6 由「周一+周四 9:00」改「每周四 9:00」，下次 1-07 09:00 起生效。同轮顺带发现 Knowledge 10 分钟接收连续失败 249 次与 22:30 同步 push 连拒两天（未擅自动，报给锅仔后才处理）。",
+            "icon": "🧠"
+          }
+        ],
+        "evolution": [
+          {
+            "title": "报销域从「读侧调研」到「当日代填并提交 3 张单」（¥419，全 PENDING）",
+            "content": "12-31 一天内完成：读规范（窗口 14–15 / 30–31、60 天时限、无发票不报）→ 拉定义 8DADD5CA 与 12 月 63 单画像（111,270.5 元；通过 43 / 待审 12 / 撤回 6 / 拒绝 2；平均 103h / 中位 76h / 最长 297h；12 张待审最长已挂 65h）→ 补 3 个 approval scope → 建 skill + 映射表 + 查表脚本 → 当日窗口最后一天提交 202612310036（Meenice 144）、202612310045（JUNAO 88）、202612310046（Dowinx 99），合并单 202612310035 撤回为 CANCELED。时限算清：11-03 费用当日为第 58 天（60 天线 01-02），错过本窗下个 1-14 即超期。写侧纪律：不自动代审批（tasks approve 高风险），提单前必发完整字段预览等点头。",
+            "icon": "📈"
+          },
+          {
+            "title": "Knowledge 接收分叉 249 次连续失败一次修复归零（索引 126 页，失败计数 249→0）",
+            "content": "10 分钟接收 job ddd5dffa95f2 连续失败 249 次的原因＝本地 395dc2a 与 origin/main 29288aa 分叉（本地领先 2、远端领先 3，日志 ERROR[3]）→ rebase 合并推送 HEAD c1278f0 与远端一致；脚本复跑返回 NOOP，索引重建到 126 页，pull_state 的 consecutive_failures 归 0（01-01 07:52 复核 last_mode=noop / state=ok）；22:30 sync 补 ff + rebase 兜底后实跑通过。附带把「亚瑟 = 宋嘉峰」补进 name-map.md。",
+            "icon": "📈"
+          }
+        ],
+        "node": [
+          {
+            "title": "144 元重复嫌疑：郑启明 202611060020 明细含「紫鸟续费 144」",
+            "content": "锅仔名下仅 1 张单（202610270006，10-27，12,720 设计费，已通过），三笔紫鸟一单未提过；144 元出现在郑启明（趣粒事业部）11-06 提交已通过的 202611060020 明细第 2 行「紫鸟续费 144」（同单还含会议室装修家具 12,403.77，与锅仔 11-06 15:19:56 的订单号 16570235840264 完全对上）。锅仔定「没事先提交吧 看看财务怎么说 有可能是 rick 提错了」→ 未压单，在 202612310036 备注写明可能与 202611060020 重复请财务核对。",
+            "icon": "📍"
+          },
+          {
+            "title": "表单分叉：境外费用报销或付款审批 vs 报销审批（字段不同 + 10-26 撤单先例）",
+            "content": "3 笔紫鸟最终走「境外费用报销或付款审批」（锅仔回「选是」）：公司主体 香港凯萨（Dowinx、Meenice)、付款项目 软件服务费、平台 亚马逊 / TIKTOK、店铺 通用。先例：10-26 电竞椅事业部同一笔紫鸟先提境外单 202610260012（主体 香港凯萨，含 JUNAO 68 / 凯撒 88），23 秒后沈泽昊自撤，改走「报销审批」202610260013（主体 杭州木棉（雷萨项目））通过 —— 两条路字段与主体都不同，选路要先问。",
+            "icon": "📍"
+          },
+          {
+            "title": "项目单选触发拆单：合并单 202612310035 撤回，按项目重提两张",
+            "content": "锅仔要求「根据这个订单截图的设备信息来确认是什么店铺的 对应什么项目和主体」→ 99（凯撒）属 Dowinx、88 属 JUNAO 项目，一单只能一个项目 → 撤回 202612310035（CANCELED），拆成 202612310045（JUNAO / 亚马逊 / 通用 / 软件服务费 / 88）与 202612310046（Dowinx / 亚马逊 / 通用 / 软件服务费 / 99），附件 file code 复用、uuid 换新；店铺名按锅仔指定填「通用」。",
+            "icon": "📍"
+          },
+          {
+            "title": "Codex 重装撞挂载 DMG：/Volumes/Codex++ 残留两个 app；网关摘除致未登录",
+            "content": "卸 Codex++.app、~/.codex-session-delete、缓存 com.bigpizzav3.codexplusplus、npm @openai/codex@0.162.0 → 装 @openai/codex@0.180.0（codex-cli 0.180.0）。锅仔仍见两个 app → 实为未推出的 DMG 挂载（Codex++.app + Codex++ 管理工具.app），推出后 /Volumes 只剩 Macintosh HD，killall Dock 重载；DMG 源文件 ~/Desktop/亚马逊广告工作台/integration/private/catalog/runs/20261123-170100/CodexPlusPlus-2.8.0-macos-universal.dmg 待锅仔定去留。原 config.toml（model_provider=custom → 127.0.0.1:57321）与 auth.json（cpx-gw key）靠 Codex++ 网关，已摘除并留 .codexplus.bak 备份 → codex 现未登录（官方账号需跑 codex login）；~/.codex 3.1G 数据未动。",
+            "icon": "📍"
+          },
+          {
+            "title": "输出重复故障：同段文字输出两遍（锅仔「你怎么又开始错乱了」）",
+            "content": "12-31 一条回复（李思华 cron 改动 + Knowledge 两异常）把同一段内容输出了两遍 → 一行认「上一条回复把同一段话输出了两遍，这是我的输出故障」后只重报要点。教训：结论只报一次，宁可短也不重复播报；重复输出会被判错乱。",
+            "icon": "📍"
+          }
+        ]
+      }
+    },
+    {
       "id": "arch_20261230_01",
       "date": "2026-12-30",
       "title": "W24 周利润复盘定因断货兑现（四站量 -43.7%・税后 -87%）+ 会议室空闲区间扫描到订房邀请一条链",
@@ -3817,6 +3896,12 @@
   ],
   "memories": [
     {
+      "content": "【报销填单 12-31】只有「申请部门＝电竞椅事业部」可静默默认；其余（公司主体/是否分摊至店铺/项目/平台与店铺名称/收款人/收款账户/付款项目/金额/说明/日期/附件）一律列出来请锅仔确认，附建议值（主体 杭州木强网络科技有限公司、分摊 是、平台与店铺 通用、收款人 郭毅/支付宝 13576683690），回「按建议」即用。收款人未说时默认郭毅但每次仍要问一句。紫鸟类费用凭证＝付款截图+订单截图两张即可、不需发票；设备名/IP 只在订单详情里。项目是整单单选 → 跨项目必须按项目拆单（合并单 202612310035 已撤回重提 045/046）。已写入 feishu-approval-automation skill，未入 memory.md。"
+    },
+    {
+      "content": "【李思华校对降频 12-31】cron 26fb4d0f12b6 从「周一+周四 9:00」改「每周四 9:00」，下次 1-07 09:00（锅仔「以后思华库存校对就每周校对一次就行 每周四」）。同轮清掉 Knowledge 分叉：10 分钟接收连续失败 249 次 → rebase 至 c1278f0、索引 126 页、consecutive_failures 归 0；22:30 sync 脚本补 fetch 快进 + push 被拒 rebase 兜底（冲突 abort 留现场）。"
+    },
+    {
       "content": "【会议室应答 12-30】被问会议室有没有预约，只答「有/被占」不作为——必须按 30 分钟步进扫 room-find、把连续空档合并成 HH:MM–HH:MM 逐房列全（锅仔原话「你要说空闲时间段是什么时候才行」；整点扫会漏半小时窗，实测会议室2 15:30–16:00 空却显示占）。占用者是谁属隐私数据、飞书 API 永不吐（calendars list 的 type=resource 只见万象城(7)，resource 日历 /events 恒返 items:[]，且无 calendar events list 子命令），一律指引客户端房间视图 / admin 后台，勿烧轮次反查。已写入 feishu-calendar-rooms skill。"
     },
     {
@@ -4008,6 +4093,12 @@
   ],
   "evolutions": [
     {
+      "content": "报销域 12-31 从读侧调研到当日代填并提交 3 张单（¥419 全 PENDING）：读《财务管理制度及流程 2025》（窗口 14–15 / 30–31、费用 60 天内必报、无发票不报）→ 拉定义与 12 月 63 单画像（111,270.5 元；通过 43 / 待审 12 / 撤回 6 / 拒绝 2；平均 103h / 中位 76h / 最长 297h）→ 补 3 个 approval scope → 建 skill + 紫鸟映射表 + 查表脚本 → 提交 202612310036（Meenice 144）、202612310045（JUNAO 88）、202612310046（Dowinx 99），跨项目合并单 202612310035 撤回 CANCELED。"
+    },
+    {
+      "content": "Knowledge 接收分叉 249 次连续失败 12-31 一次修复归零：本地 395dc2a 与 origin/main 29288aa（领先 2 / 落后 3）→ rebase 推送 HEAD c1278f0、索引重建 126 页、consecutive_failures 249→0（01-01 07:52 复核 noop/ok）；22:30 sync 补 fetch 快进 + push 被拒 rebase（冲突 abort 留现场）并实跑通过；name-map 补「亚瑟 = 宋嘉峰」。"
+    },
+    {
       "content": "周利润复盘 12-30 升级到「断货定因 + 四站 pp 归因 + 亏损 SPU 标准诊断」：W24（12-21~12-27）四站量 5,240→2,952（-43.7%）、净额 5,209,027→2,739,658（-47.4%）、税后 572,414→74,417（-87.0%）、率 10.99%→2.72%；全周无 DOWINX Deal 登记按非 Deal 8% 线。归因：美退款 +6.48pp（81.6K→111.1K，绝对额型）、欧退款 +5.40pp（绝对额持平=纯分母型）、日促销 +9.39pp（72.5K→165.6K）、加 FBA仓储 8.40% 超预警；量崩定因=断货兑现（12-30 库存快照 US 58V 2 天 / 55 0-1 天、EU 68A 0 天、JP D50H 0-7 天、CA 89A 10 天）。双口径勾稽闭合（diff=所得税、净额口径差=退款额），存档 GLOBAL-W24-20261221.md + -spu-detail.md。"
     },
     {
@@ -4198,8 +4289,8 @@
     }
   ],
   "stats": {
-    "archives": 63,
-    "points": 288,
-    "skills": 73
+    "archives": 64,
+    "points": 300,
+    "skills": 76
   }
 }
